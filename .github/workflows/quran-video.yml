@@ -1,0 +1,81 @@
+name: Make Quran videos
+
+on:
+  schedule:
+    - cron: "0 1 * * *"          # every day at 01:00 UTC = 06:00 Pakistan time
+  workflow_dispatch:             # the "Run workflow" button (a free web form)
+    inputs:
+      surah:
+        description: "Surah number 1-114 (leave EMPTY to make the next 5 verses)"
+        required: false
+        default: ""
+      ayat:
+        description: "Only with a surah: 255 or 255-260 (empty = whole surah)"
+        required: false
+        default: ""
+      count:
+        description: "Only for 'next verses': how many (empty = 5)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write                # needed to save progress (config.json) back to the repository
+
+concurrency:
+  group: quran-video             # never run two at once (they would fight over progress)
+  cancel-in-progress: false
+
+jobs:
+  make-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python packages
+        run: python -m pip install -r requirements.txt
+
+      - name: Make the video
+        env:                      # inputs go through variables, never straight into the shell
+          SURAH: ${{ inputs.surah }}
+          AYAT: ${{ inputs.ayat }}
+          COUNT: ${{ inputs.count }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -n "$SURAH" ]; then
+            if [ -n "$AYAT" ]; then python main.py --surah "$SURAH" --ayat "$AYAT"; else python main.py --surah "$SURAH"; fi
+          elif [ "$EVENT" = "schedule" ]; then
+            python main.py --daily
+          elif [ -n "$COUNT" ]; then
+            python main.py --count "$COUNT"
+          else
+            python main.py
+          fi
+
+      - name: Upload the videos (download them from the run page)
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-videos
+          path: videos/*.mp4
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Save progress ("next 5 verses" position)
+        env:
+          SURAH: ${{ inputs.surah }}
+        run: |
+          if [ -z "$SURAH" ]; then
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add config.json
+            git diff --cached --quiet || (git commit -m "Save progress" && git push)
+          fi
