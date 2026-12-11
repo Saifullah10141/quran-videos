@@ -1,0 +1,19 @@
+{
+  "next_ayah": 1,
+  "last_video_date": null,
+  "last_video_file": null,
+  "ayat_per_video": 5,
+  "show_urdu": true,
+  "show_english": true,
+  "urdu_audio": true,
+  "arabic_edition": "quran-uthmani",
+  "urdu_edition": "ur.jalandhry",
+  "translation_edition": "en.sahih",
+  "audio_urls": [
+    "https://cdn.islamic.network/quran/audio/128/ar.alafasy/{abs}.mp3",
+    "https://everyayah.com/data/Alafasy_128kbps/{s3}{a3}.mp3"
+  ],
+  "urdu_audio_urls": [
+    "https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/{s3}{a3}.mp3"
+  ]
+}
